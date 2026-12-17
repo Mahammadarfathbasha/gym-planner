@@ -1,0 +1,620 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitDay - Workout Planner</title>
+    <link rel="stylesheet" href="{% static 'tasks/style.css' %}">
+</head>
+<body data-mode="gym">
+    <div class="animated-background" aria-hidden="true">
+        <span class="orb orb-one"></span>
+        <span class="orb orb-two"></span>
+        <span class="orb orb-three"></span>
+        <span class="star star-one">✦</span>
+        <span class="star star-two">✧</span>
+        <span class="star star-three">✦</span>
+    </div>
+
+    <main class="container">
+        <nav class="mode-switch" aria-label="Choose planner style">
+            <button type="button" class="mode-button" data-mode-choice="todo">
+                <span aria-hidden="true">✓</span> To-Do Planner
+            </button>
+            <button type="button" class="mode-button active" data-mode-choice="gym">
+                <span aria-hidden="true">🏋️</span> Gym Planner
+            </button>
+        </nav>
+
+        <header class="header">
+            <div>
+                <p class="eyebrow" data-copy="welcome">Welcome to your fitness journey!</p>
+                <h1 data-copy="headline">Plan your <span>workout</span></h1>
+                <p data-copy="intro">Build your routine, stay consistent, and make every rep count.</p>
+            </div>
+            <img class="hero-illustration"
+                 src="{% static 'tasks/planning-illustration.svg' %}"
+                 alt=""
+                 aria-hidden="true">
+        </header>
+
+        <section class="stats" aria-label="Task summary">
+            <div class="stat-card">
+                <strong>{{ tasks|length }}</strong>
+                <span data-copy="totalLabel">Workouts</span>
+            </div>
+            <div class="stat-card pending">
+                <strong>{{ pending_count }}</strong>
+                <span data-copy="pendingLabel">Remaining</span>
+            </div>
+            <div class="stat-card done">
+                <strong>{{ completed_count }}</strong>
+                <span data-copy="completedLabel">Completed</span>
+            </div>
+        </section>
+
+        <form method="post" action="{% url 'create_task' %}" class="task-form">
+            {% csrf_token %}
+            <div class="form-heading">
+                <div>
+                    <p class="eyebrow" data-copy="formEyebrow">Build your routine</p>
+                    <h2 data-copy="formTitle">What workout are you doing today?</h2>
+                </div>
+                <span class="sparkle">✦</span>
+            </div>
+
+            <label>
+                <span data-copy="titleLabel">Workout name</span>
+                <input type="text" name="title" maxlength="200"
+                       placeholder="Example: Upper body strength"
+                       data-copy="titlePlaceholder" required>
+            </label>
+
+            <label>
+                <span data-copy="detailsLabel">Exercise details</span>
+                <textarea name="description"
+                          placeholder="Add exercises, sets, reps, or equipment"
+                          data-copy="detailsPlaceholder"></textarea>
+            </label>
+
+            <label>
+                <span data-copy="noteLabel">Motivation note</span>
+                <textarea name="diary_note" class="diary-input"
+                          placeholder="Write your goal or today's motivation"
+                          data-copy="notePlaceholder"></textarea>
+            </label>
+
+            <div class="form-row">
+                <label>
+                    <span data-copy="dueLabel">Workout time</span>
+                    <input type="datetime-local" name="due_at" required>
+                </label>
+
+                <label>
+                    <span data-copy="priorityLabel">Intensity</span>
+                    <select name="priority">
+                        <option value="low" data-copy="priorityLow">Light</option>
+                        <option value="medium" selected data-copy="priorityMedium">Moderate</option>
+                        <option value="high" data-copy="priorityHigh">Intense</option>
+                    </select>
+                </label>
+            </div>
+
+            <button type="submit" class="button add-button">
+                <span>＋</span> <span data-copy="addButton">Add workout</span>
+            </button>
+        </form>
+
+        <div class="section-title">
+            <div>
+                <p class="eyebrow" data-copy="listEyebrow">Today’s training</p>
+                <h2 data-copy="listTitle">Your workout plan</h2>
+            </div>
+            <span data-copy="listCount">{{ tasks|length }} workout{{ tasks|length|pluralize }}</span>
+        </div>
+
+        <section class="task-list">
+            {% for task in tasks %}
+                <article class="task-card priority-{{ task.priority }}{% if task.completed %} completed{% elif task.is_overdue %} overdue{% endif %}"
+                    data-task-id="{{ task.id }}"
+                    data-task-title="{{ task.title }}"
+                    data-due-at="{{ task.due_at|date:'c' }}"
+                    data-completed="{{ task.completed|yesno:'true,false' }}">
+                    <div class="card-glow"></div>
+
+                    <div class="task-content">
+                        <div class="task-topline">
+                            <span class="priority-badge" data-copy="priorityBadge">
+                                {{ task.get_priority_display }} intensity
+                            </span>
+                            {% if task.completed %}
+                                <span class="status-badge success" data-copy="completedStatus">✓ Workout done</span>
+                            {% elif task.is_overdue %}
+                                <span class="status-badge overdue-badge" data-copy="overdueStatus">! Time passed</span>
+                            {% else %}
+                                <span class="status-badge progress" data-copy="pendingStatus">● Ready to train</span>
+                            {% endif %}
+                        </div>
+
+                        <h2>{% if task.completed %}<span class="checkmark">✓</span>{% endif %}{{ task.title }}</h2>
+                        {% if task.description %}
+                            <p>{{ task.description }}</p>
+                        {% endif %}
+
+                        {% if task.diary_note %}
+                            <blockquote>“{{ task.diary_note }}”</blockquote>
+                        {% endif %}
+
+                        <div class="task-meta">
+                            {% if task.due_at %}
+                                <span data-copy="dueText">◷ Starts {{ task.due_at|date:"M d, Y · h:i A" }}</span>
+                            {% else %}
+                                <span data-copy="noDueText">◷ No deadline set</span>
+                            {% endif %}
+                            {% if task.completed_at %}
+                                <span data-copy="finishedText">★ Completed {{ task.completed_at|date:"M d · h:i A" }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <form method="post" action="{% url 'toggle_task' task.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button complete-button">
+                                <span>{% if task.completed %}↶{% else %}✓{% endif %}</span>
+                                <span data-copy="toggleButton">{% if task.completed %}Train again{% else %}Complete workout{% endif %}</span>
+                            </button>
+                        </form>
+
+                        <form method="post"
+                              action="{% url 'delete_task' task.id %}"
+                              class="delete-form">
+                            {% csrf_token %}
+                            <button type="submit" class="button delete-button">
+                                <span>×</span> Delete
+                            </button>
+                        </form>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="empty-state">
+                    <div class="empty-icon">✦</div>
+                    <h2 data-copy="emptyTitle">Your training floor is ready</h2>
+                    <p data-copy="emptyText">Add your first workout and start building strength.</p>
+                </div>
+            {% endfor %}
+        </section>
+
+        <footer class="thank-you">
+            <span aria-hidden="true">✦</span>
+            <p data-copy="thankYou">Thank you for showing up for your workout.</p>
+            <strong data-copy="motivation">Stronger every day. One rep at a time.</strong>
+            <p class="developer-contact">
+                Developed by Arfath Basha ·
+                <a href="mailto:@arfathbashaK@gmail.com">@arfathbashaK@gmail.com</a>
+            </p>
+        </footer>
+    </main>
+
+    <section id="mode-transition" class="mode-transition" hidden aria-labelledby="transition-title">
+        <div class="transition-card">
+            <button type="button" id="transition-close" class="transition-close"
+                    aria-label="Close Dino Dash and continue">×</button>
+            <div class="game-heading">
+                <div>
+                    <p class="eyebrow">Switching your planner</p>
+                    <h2 id="transition-title">Dino Dash</h2>
+                    <p>Play a quick round while your new website loads.</p>
+                </div>
+                <div class="game-score" aria-live="polite">
+                    <span>Best</span>
+                    <strong id="dino-best-score">0</strong>
+                </div>
+            </div>
+
+            <canvas id="dino-canvas" width="900" height="260"
+                    aria-label="Dino Dash mini-game. Press Space or tap to jump."
+                    role="img"></canvas>
+
+            <div class="game-controls">
+                <button type="button" id="dino-start" class="button game-button">
+                    <span>▶</span> Start game
+                </button>
+                <p><kbd>Space</kbd> or <kbd>↑</kbd> to jump · Tap the game on mobile</p>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const reminderTimers = [];
+        const modeButtons = document.querySelectorAll("[data-mode-choice]");
+        const taskCount = {{ tasks|length }};
+        const copyByMode = {
+            todo: {
+                welcome: "Welcome! Have a good day!!",
+                headline: "What’s your plan <span>today?</span>",
+                intro: "Organize your priorities and make every moment count.",
+                totalLabel: "Total tasks",
+                pendingLabel: "In progress",
+                completedLabel: "Completed",
+                formEyebrow: "Make a plan",
+                formTitle: "What will you accomplish today?",
+                titleLabel: "Task title",
+                titlePlaceholder: "Example: Finish my project",
+                detailsLabel: "Task details",
+                detailsPlaceholder: "Add steps or useful notes",
+                noteLabel: "Diary note",
+                notePlaceholder: "How do you feel about this goal?",
+                dueLabel: "Complete by",
+                priorityLabel: "Priority",
+                priorityLow: "Low",
+                priorityMedium: "Medium",
+                priorityHigh: "High",
+                addButton: "Add task",
+                listEyebrow: "Today’s journey",
+                listTitle: "Your to-do list",
+                listCount: `${taskCount} task${taskCount === 1 ? "" : "s"}`,
+                priorityBadge: "priority",
+                completedStatus: "✓ Completed",
+                overdueStatus: "! Time passed",
+                pendingStatus: "● In progress",
+                dueText: "◷ Due",
+                noDueText: "◷ No deadline set",
+                finishedText: "★ Finished",
+                toggleButton: "Complete task",
+                emptyTitle: "Your day is ready",
+                emptyText: "Add your first task and begin with confidence.",
+                thankYou: "Thank you for adding today’s tasks.",
+                motivation: "Small steps every day create remarkable results.",
+                title: "My Day - To-Do Planner",
+                illustration: "{% static 'tasks/todo-illustration.svg' %}",
+            },
+            gym: {
+                welcome: "Welcome to your fitness journey!",
+                headline: "Plan your <span>workout</span>",
+                intro: "Build your routine, stay consistent, and make every rep count.",
+                totalLabel: "Workouts",
+                pendingLabel: "Remaining",
+                completedLabel: "Completed",
+                formEyebrow: "Build your routine",
+                formTitle: "What workout are you doing today?",
+                titleLabel: "Workout name",
+                titlePlaceholder: "Example: Upper body strength",
+                detailsLabel: "Exercise details",
+                detailsPlaceholder: "Add exercises, sets, reps, or equipment",
+                noteLabel: "Motivation note",
+                notePlaceholder: "Write your goal or today's motivation",
+                dueLabel: "Workout time",
+                priorityLabel: "Intensity",
+                priorityLow: "Light",
+                priorityMedium: "Moderate",
+                priorityHigh: "Intense",
+                addButton: "Add workout",
+                listEyebrow: "Today’s training",
+                listTitle: "Your workout plan",
+                listCount: `${taskCount} workout${taskCount === 1 ? "" : "s"}`,
+                priorityBadge: "intensity",
+                completedStatus: "✓ Workout done",
+                overdueStatus: "! Time passed",
+                pendingStatus: "● Ready to train",
+                dueText: "◷ Starts",
+                noDueText: "◷ No deadline set",
+                finishedText: "★ Completed",
+                toggleButton: "Complete workout",
+                emptyTitle: "Your training floor is ready",
+                emptyText: "Add your first workout and start building strength.",
+                thankYou: "Thank you for showing up for your workout.",
+                motivation: "Stronger every day. One rep at a time.",
+                title: "FitDay - Workout Planner",
+                illustration: "{% static 'tasks/planning-illustration.svg' %}",
+            },
+        };
+
+        function applyMode(mode) {
+            const copy = copyByMode[mode];
+            document.body.dataset.mode = mode;
+            document.title = copy.title;
+
+            document.querySelectorAll("[data-copy]").forEach((element) => {
+                const key = element.dataset.copy;
+                if (!copy[key]) {
+                    return;
+                }
+
+                if (key === "headline") {
+                    element.innerHTML = copy[key];
+                } else if (key === "priorityBadge") {
+                    const value = element.textContent.trim().split(" ")[0];
+                    element.textContent = `${value} ${copy[key]}`;
+                } else if (key === "dueText") {
+                    const value = element.textContent.replace(/^◷\s*(Starts|Due)\s*/, "");
+                    element.textContent = `${copy[key]} ${value}`;
+                } else if (key === "finishedText") {
+                    const value = element.textContent.replace(/^★\s*(Completed|Finished)\s*/, "");
+                    element.textContent = `${copy[key]} ${value}`;
+                } else if (key === "toggleButton") {
+                    const taskCard = element.closest(".task-card");
+                    element.textContent = taskCard?.classList.contains("completed")
+                        ? (mode === "gym" ? "Train again" : "Mark active")
+                        : copy[key];
+                } else {
+                    element.textContent = copy[key];
+                }
+            });
+
+            document.querySelectorAll("[data-copy='titlePlaceholder'], [data-copy='detailsPlaceholder'], [data-copy='notePlaceholder']")
+                .forEach((element) => {
+                    element.placeholder = copy[element.dataset.copy];
+                });
+
+            document.querySelectorAll("[data-copy^='priority']").forEach((element) => {
+                if (element.tagName === "OPTION") {
+                    element.textContent = copy[element.dataset.copy];
+                }
+            });
+
+            document.querySelector(".hero-illustration").src = copy.illustration;
+            modeButtons.forEach((button) => {
+                button.classList.toggle("active", button.dataset.modeChoice === mode);
+                button.setAttribute("aria-pressed", String(button.dataset.modeChoice === mode));
+            });
+            localStorage.setItem("planner-mode", mode);
+        }
+
+        const transitionOverlay = document.getElementById("mode-transition");
+        const transitionClose = document.getElementById("transition-close");
+
+        function showModeTransition(mode) {
+            applyMode(mode);
+            transitionOverlay.hidden = false;
+            document.body.classList.add("transition-open");
+            gameState.running = false;
+            gameStartButton.innerHTML = "<span>▶</span> Start game";
+            drawGame();
+        }
+
+        function closeModeTransition() {
+            transitionOverlay.hidden = true;
+            document.body.classList.remove("transition-open");
+            gameState.running = false;
+        }
+
+        modeButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                if (button.dataset.modeChoice !== document.body.dataset.mode) {
+                    showModeTransition(button.dataset.modeChoice);
+                }
+            });
+        });
+
+        transitionClose.addEventListener("click", closeModeTransition);
+        transitionOverlay.addEventListener("click", (event) => {
+            if (event.target === transitionOverlay) {
+                closeModeTransition();
+            }
+        });
+
+        function showDueReminder(taskId, taskTitle) {
+            const notificationKey = `workout-reminded-${taskId}`;
+            if (localStorage.getItem(notificationKey)) {
+                return;
+            }
+
+            const mode = document.body.dataset.mode;
+            new Notification(mode === "gym" ? "Your workout starts now" : "Your task is due now", {
+                body: taskTitle,
+            });
+            localStorage.setItem(notificationKey, "true");
+        }
+
+        function scheduleReminders() {
+            if (!("Notification" in window) || Notification.permission !== "granted") {
+                return;
+            }
+
+            document.querySelectorAll(".task-card[data-due-at]").forEach((card) => {
+                const dueAt = new Date(card.dataset.dueAt);
+                const completed = card.dataset.completed === "true";
+                const delay = dueAt.getTime() - Date.now();
+
+                if (!completed && Number.isFinite(delay) && delay >= 0 && delay < 2147483647) {
+                    reminderTimers.push(
+                        window.setTimeout(
+                            () => showDueReminder(card.dataset.taskId, card.dataset.taskTitle),
+                            delay,
+                        ),
+                    );
+                }
+            });
+        }
+
+        document.querySelectorAll(".delete-form").forEach((form) => {
+            form.addEventListener("submit", (event) => {
+                event.preventDefault();
+
+                if (!window.confirm("Delete this item?")) {
+                    return;
+                }
+
+                const card = form.closest(".task-card");
+                card.classList.add("deleting");
+
+                setTimeout(() => form.submit(), 550);
+            });
+        });
+
+        const gameCanvas = document.getElementById("dino-canvas");
+        const gameContext = gameCanvas.getContext("2d");
+        const gameStartButton = document.getElementById("dino-start");
+        const bestScoreElement = document.getElementById("dino-best-score");
+        const gameState = {
+            running: false,
+            score: 0,
+            best: Number(localStorage.getItem("dino-best-score") || 0),
+            speed: 5,
+            groundY: 210,
+            dino: { x: 90, y: 158, width: 48, height: 52, velocityY: 0 },
+            obstacles: [],
+            lastObstacle: 0,
+            lastFrame: 0,
+        };
+
+        bestScoreElement.textContent = gameState.best;
+
+        function resetGame() {
+            gameState.running = true;
+            gameState.score = 0;
+            gameState.speed = 5;
+            gameState.dino.y = gameState.groundY - gameState.dino.height;
+            gameState.dino.velocityY = 0;
+            gameState.obstacles = [];
+            gameState.lastObstacle = 0;
+            gameState.lastFrame = performance.now();
+            gameStartButton.innerHTML = "<span>↻</span> Restart";
+        }
+
+        function jump() {
+            if (!gameState.running) {
+                resetGame();
+            }
+
+            if (gameState.dino.y >= gameState.groundY - gameState.dino.height - 1) {
+                gameState.dino.velocityY = -13;
+            }
+        }
+
+        function drawDino() {
+            const { x, y, width, height } = gameState.dino;
+            gameContext.fillStyle = document.body.dataset.mode === "gym" ? "#d6ff3f" : "#ff74bd";
+            gameContext.fillRect(x + 8, y, width - 8, height - 12);
+            gameContext.fillRect(x + 25, y - 16, width - 13, 25);
+            gameContext.fillRect(x + 42, y - 8, 18, 12);
+            gameContext.fillStyle = "#102016";
+            gameContext.fillRect(x + 43, y - 12, 5, 5);
+            gameContext.fillStyle = document.body.dataset.mode === "gym" ? "#78df45" : "#8b67ff";
+            gameContext.fillRect(x + 5, y + 33, 14, 8);
+            gameContext.fillRect(x + 31, y + 40, 12, 12);
+        }
+
+        function drawObstacle(obstacle) {
+            gameContext.fillStyle = "#ff5a47";
+            gameContext.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+            gameContext.fillRect(obstacle.x + 7, obstacle.y - 13, 7, 13);
+            gameContext.fillRect(obstacle.x + obstacle.width - 14, obstacle.y - 9, 7, 9);
+        }
+
+        function drawGame() {
+            const theme = document.body.dataset.mode === "gym";
+            gameContext.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+            const gradient = gameContext.createLinearGradient(0, 0, 0, gameCanvas.height);
+            gradient.addColorStop(0, theme ? "#10291a" : "#402464");
+            gradient.addColorStop(1, theme ? "#07110b" : "#21143a");
+            gameContext.fillStyle = gradient;
+            gameContext.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+            gameContext.strokeStyle = theme ? "#78df45" : "#8b67ff";
+            gameContext.lineWidth = 3;
+            gameContext.beginPath();
+            gameContext.moveTo(0, gameState.groundY);
+            gameContext.lineTo(gameCanvas.width, gameState.groundY);
+            gameContext.stroke();
+
+            gameContext.fillStyle = "rgba(255, 255, 255, 0.75)";
+            gameContext.font = "700 20px Segoe UI";
+            gameContext.fillText(`Score ${Math.floor(gameState.score)}`, 24, 34);
+
+            drawDino();
+            gameState.obstacles.forEach(drawObstacle);
+
+            if (!gameState.running) {
+                gameContext.fillStyle = "rgba(3, 8, 5, 0.58)";
+                gameContext.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+                gameContext.fillStyle = "#ffffff";
+                gameContext.font = "800 27px Segoe UI";
+                gameContext.textAlign = "center";
+                gameContext.fillText("Ready to dash?", gameCanvas.width / 2, 118);
+                gameContext.font = "600 16px Segoe UI";
+                gameContext.fillText("Press Space, ↑, or tap to start", gameCanvas.width / 2, 150);
+                gameContext.textAlign = "left";
+            }
+        }
+
+        function updateGame(timestamp) {
+            const delta = Math.min((timestamp - gameState.lastFrame) / 16.67, 2);
+            gameState.lastFrame = timestamp;
+
+            if (gameState.running) {
+                gameState.score += 0.12 * delta;
+                gameState.speed += 0.0008 * delta;
+                gameState.dino.velocityY += 0.72 * delta;
+                gameState.dino.y += gameState.dino.velocityY * delta;
+
+                if (gameState.dino.y > gameState.groundY - gameState.dino.height) {
+                    gameState.dino.y = gameState.groundY - gameState.dino.height;
+                    gameState.dino.velocityY = 0;
+                }
+
+                gameState.lastObstacle += delta;
+                if (gameState.lastObstacle > 75 + Math.random() * 55) {
+                    gameState.obstacles.push({
+                        x: gameCanvas.width + 20,
+                        y: gameState.groundY - 38,
+                        width: 28,
+                        height: 38,
+                    });
+                    gameState.lastObstacle = 0;
+                }
+
+                gameState.obstacles.forEach((obstacle) => {
+                    obstacle.x -= gameState.speed * delta;
+                });
+                gameState.obstacles = gameState.obstacles.filter((obstacle) => obstacle.x + obstacle.width > 0);
+
+                const dinoBox = {
+                    left: gameState.dino.x + 8,
+                    right: gameState.dino.x + gameState.dino.width - 5,
+                    top: gameState.dino.y + 4,
+                    bottom: gameState.dino.y + gameState.dino.height,
+                };
+
+                const collided = gameState.obstacles.some((obstacle) =>
+                    dinoBox.right > obstacle.x &&
+                    dinoBox.left < obstacle.x + obstacle.width &&
+                    dinoBox.bottom > obstacle.y &&
+                    dinoBox.top < obstacle.y + obstacle.height
+                );
+
+                if (collided) {
+                    gameState.running = false;
+                    gameState.best = Math.max(gameState.best, Math.floor(gameState.score));
+                    localStorage.setItem("dino-best-score", gameState.best);
+                    bestScoreElement.textContent = gameState.best;
+                    gameStartButton.innerHTML = "<span>▶</span> Play again";
+                }
+            }
+
+            drawGame();
+            requestAnimationFrame(updateGame);
+        }
+
+        gameStartButton.addEventListener("click", resetGame);
+        gameCanvas.addEventListener("pointerdown", jump);
+        document.addEventListener("keydown", (event) => {
+            if (event.code === "Space" || event.code === "ArrowUp") {
+                if (event.target.tagName !== "INPUT" && event.target.tagName !== "TEXTAREA") {
+                    event.preventDefault();
+                    jump();
+                }
+            }
+        });
+
+        drawGame();
+        requestAnimationFrame(updateGame);
+
+        applyMode(localStorage.getItem("planner-mode") || "gym");
+        scheduleReminders();
+    </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220">
+  <defs>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b67ff"/>
+      <stop offset="1" stop-color="#ff74bd"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="11" stdDeviation="11" flood-color="#100923" flood-opacity=".42"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="35" y="27" width="170" height="166" rx="28" fill="#2b1748" stroke="#8b67ff" stroke-width="5"/>
+    <rect x="54" y="47" width="132" height="126" rx="18" fill="#fff8ff"/>
+
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M72 83l7 7 13-16" stroke="#8b67ff" stroke-width="7"/>
+      <path d="M72 116l7 7 13-16" stroke="#ff74bd" stroke-width="7"/>
+      <path d="M72 149l7 7 13-16" stroke="#52d8e8" stroke-width="7"/>
+    </g>
+
+    <g stroke="#d8cae8" stroke-width="9" stroke-linecap="round">
+      <path d="M108 82h54"/>
+      <path d="M108 115h42"/>
+      <path d="M108 148h49"/>
+    </g>
+  </g>
+
+  <g fill="#ff74bd">
+    <circle cx="23" cy="52" r="8">
+      <animate attributeName="cy" values="52;40;52" dur="2.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="214" cy="158" r="7">
+      <animate attributeName="r" values="6;11;6" dur="2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <g fill="none" stroke="url(#purple)" stroke-width="5" stroke-linecap="round">
+    <path d="M18 163l12 12m-12 0l12-12"/>
+    <path d="M205 35l12 12m-12 0l12-12"/>
+  </g>
+</svg>
